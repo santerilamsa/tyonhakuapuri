@@ -12,3 +12,6 @@ dist/
 data/
 
 .DS_Store
+
+# Omat muistiinpanot, ei GitHubiin
+SUUNNITELMA.md

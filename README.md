@@ -11,7 +11,7 @@ MCP-palvelin, jonka kautta tekoälyagentti voi kirjata paikkoja ja hakemuksia sa
 - Paikkojen lisäys, muokkaus ja poisto
 - Muistiinpanot, seuraava toimenpide ja tapahtumahistoria
 - Muistutukset lähestyvistä hakuajoista ja seurantaa odottavista hakemuksista
-- Vienti Exceliin (CSV)
+- Vienti Exceliin (.xlsx)
 - MCP-työkalut `tallenna_paikka`, `tallenna_hakemus`, `listaa_hakemukset` ja `muistuta`
 
 Paikat lisätään itse tai agentin avulla; sovellus ei hae ilmoituksia verkosta.
@@ -87,5 +87,3 @@ npm test -w @tyonhakuapuri/core
 npm test -w @tyonhakuapuri/api
 npm test -w @tyonhakuapuri/mcp
 ```
-
-Suunnitelma: [SUUNNITELMA.md](SUUNNITELMA.md)

@@ -6,7 +6,7 @@ import { MuistutusPalkki } from "./MuistutusPalkki";
 import { PaikkaLomake } from "./PaikkaLomake";
 import { Paneeli } from "./Paneeli";
 import { Sarake } from "./Sarake";
-import { lataaTiedosto, teeCsv } from "./vienti";
+import { lataaExcel, teeRivit } from "./vienti";
 
 const POLLAUS_MS = 10_000;
 
@@ -74,7 +74,7 @@ export function App() {
   async function vie() {
     try {
       const tiedot = await Promise.all((await api.hakemukset()).map((h) => api.hakemus(h.id)));
-      lataaTiedosto(`tyonhaku-${new Date().toLocaleDateString("sv-SE")}.csv`, teeCsv(tiedot, TILA_NIMI));
+      await lataaExcel(`tyonhaku-${new Date().toLocaleDateString("sv-SE")}.xlsx`, teeRivit(tiedot, TILA_NIMI));
       setVirhe(null);
     } catch (err) {
       setVirhe(err instanceof Error ? err.message : String(err));
