@@ -79,6 +79,24 @@ describe("REST API", () => {
     expect((await pyyda("POST", `/api/hakemukset/${hakemus.id}/peru`)).status).toBe(409);
   });
 
+  it("estää vieraan sivun pyynnöt ja vieraan Host-osoitteen", async () => {
+    const lisays = (origin: string) =>
+      app.request("/api/paikat", {
+        method: "POST",
+        headers: { origin, "content-type": "text/plain" },
+        body: JSON.stringify({ yritys: "x", otsikko: "y" }),
+      });
+    expect((await lisays("https://paha.example")).status).toBe(403);
+    expect((await lisays("null")).status).toBe(403);
+    expect((await lisays("http://localhost:5173")).status).toBe(201);
+    expect((await app.request("http://paha.example/api/hakemukset")).status).toBe(403);
+  });
+
+  it("hylkää muun kuin http(s)-linkin", async () => {
+    const res = await pyyda("POST", "/api/paikat", { yritys: "x", otsikko: "y", url: "javascript:alert(1)" });
+    expect(res.status).toBe(400);
+  });
+
   it("siirto taaksepäin onnistuu", async () => {
     const { hakemus } = await luoPaikkaJaHakemus("haettu");
     const res = await pyyda("PATCH", `/api/hakemukset/${hakemus.id}`, { tila: "kiinnostaa" });

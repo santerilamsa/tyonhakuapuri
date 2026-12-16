@@ -14,6 +14,13 @@ export interface UusiPaikka {
 
 const PVM = /^\d{4}-\d{2}-\d{2}$/;
 
+/** Linkki näytetään klikattavana, joten vain http(s) kelpaa (ei esim. javascript:). */
+function tarkistaUrl(url: string | null | undefined): void {
+  if (url && !/^https?:\/\//i.test(url)) {
+    throw new SovellusVirhe("Linkin pitää alkaa http:// tai https://.", "virheellinen_syote");
+  }
+}
+
 /** Lisää paikan. Jos sama url on jo tallennettu, palautetaan olemassa oleva paikka. */
 export function luoPaikka(db: Db, syote: UusiPaikka): Paikka {
   const yritys = syote.yritys?.trim();
@@ -24,6 +31,8 @@ export function luoPaikka(db: Db, syote: UusiPaikka): Paikka {
   if (syote.deadline && !PVM.test(syote.deadline)) {
     throw new SovellusVirhe("Deadline pitää olla muodossa YYYY-MM-DD.", "virheellinen_syote");
   }
+
+  tarkistaUrl(syote.url);
 
   if (syote.url) {
     const olemassa = db.prepare("SELECT * FROM paikka WHERE url = ?").get(syote.url) as Paikka | undefined;
@@ -75,6 +84,7 @@ export function paivitaPaikka(db: Db, id: number, muutos: PaikanMuutos): Paikka 
   if (paikka.deadline && !PVM.test(paikka.deadline)) {
     throw new SovellusVirhe("Deadline pitää olla muodossa YYYY-MM-DD.", "virheellinen_syote");
   }
+  tarkistaUrl(paikka.url);
   if (paikka.url && db.prepare("SELECT 1 FROM paikka WHERE url = ? AND id <> ?").get(paikka.url, id)) {
     throw new SovellusVirhe("Sama linkki on jo toisella paikalla.", "virheellinen_syote");
   }

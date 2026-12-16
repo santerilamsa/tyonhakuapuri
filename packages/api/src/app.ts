@@ -81,8 +81,29 @@ async function runko<T extends z.ZodType>(
   return jasenna(skeema, data);
 }
 
+const PAIKALLISET = new Set(["localhost", "127.0.0.1", "[::1]"]);
+
+function onPaikallinen(osoite: string): boolean {
+  try {
+    return PAIKALLISET.has(new URL(osoite).hostname);
+  } catch {
+    return false; // esim. Origin: null
+  }
+}
+
 export function luoApp(db: Db): Hono {
   const app = new Hono();
+
+  // API:ssa ei ole kirjautumista, joten suojaudutaan selaimessa auki olevilta vierailta sivuilta:
+  // vieras Host = DNS rebinding, vieras Origin muokkaavassa pyynnössä = CSRF (CORS ei estä sitä).
+  app.use("*", async (c, next) => {
+    const origin = c.req.header("origin");
+    const muokkaa = !["GET", "HEAD", "OPTIONS"].includes(c.req.method);
+    if (!onPaikallinen(c.req.url) || (muokkaa && origin !== undefined && !onPaikallinen(origin))) {
+      return c.json({ virhe: "Pyyntö estetty.", koodi: "estetty" }, 403);
+    }
+    await next();
+  });
 
   // Vite-kehityspalvelin ajaa eri portissa; sallitaan vain localhost-originit.
   app.use(
