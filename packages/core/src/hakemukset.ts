@@ -78,6 +78,41 @@ export function siirraTila(db: Db, id: number, uusi: Tila, muistiinpano?: string
   })();
 }
 
+const PERUTTU = "Siirto peruttu";
+
+/**
+ * Peruu viimeisimmän tilasiirron (väärä veto). Ohittaa siirtymäsäännöt, koska palataan
+ * aiempaan tilaan. Toistamalla voi perua useamman siirron.
+ */
+export function peruSiirto(db: Db, id: number): Hakemus {
+  return db.transaction(() => {
+    const nykyinen = haeHakemus(db, id);
+    const aiemmat: Tila[] = []; // pino: tilat, joista on siirrytty pois
+    for (const t of haeTapahtumat(db, id)) {
+      if (t.tyyppi !== "tilamuutos") continue;
+      if (t.sisalto.startsWith(PERUTTU)) aiemmat.pop();
+      else {
+        const lahto = TILAT.find((tila) => t.sisalto.startsWith(`${tila} → `));
+        if (lahto) aiemmat.push(lahto);
+      }
+    }
+    const edellinen = aiemmat.at(-1);
+    if (!edellinen) throw new SovellusVirhe("Ei peruttavaa siirtoa.", "virheellinen_siirtyma");
+
+    // Jos palataan hakemista edeltävään tilaan, hakupäivä oli virhe.
+    const ennenHakua = edellinen === "kiinnostaa" || edellinen === "valmistelussa";
+    db.prepare(
+      `UPDATE hakemus
+         SET tila = @tila,
+             haettu_pvm = CASE WHEN @ennenHakua THEN NULL ELSE haettu_pvm END,
+             paivitetty = strftime('%Y-%m-%dT%H:%M:%fZ', 'now')
+       WHERE id = @id`,
+    ).run({ tila: edellinen, ennenHakua: ennenHakua ? 1 : 0, id });
+    kirjaaTapahtuma(db, id, "tilamuutos", `${PERUTTU}: ${nykyinen.tila} ⇒ ${edellinen}`);
+    return haeHakemus(db, id);
+  })();
+}
+
 export function lisaaMuistiinpano(db: Db, id: number, teksti: string): Tapahtuma {
   const sisalto = teksti?.trim();
   if (!sisalto) throw new SovellusVirhe("Muistiinpano ei voi olla tyhjä.", "virheellinen_syote");

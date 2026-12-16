@@ -1,9 +1,9 @@
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SALLITUT_SIIRTYMAT, TILAT, api, type HakemusRivi, type Muistutukset, type Tila } from "./api";
+import { SALLITUT_SIIRTYMAT, TILAT, TILA_NIMI, api, type HakemusRivi, type Muistutukset, type Tila } from "./api";
 import { Kortti } from "./Kortti";
-import { LisaaPaikka } from "./LisaaPaikka";
 import { MuistutusPalkki } from "./MuistutusPalkki";
+import { PaikkaLomake } from "./PaikkaLomake";
 import { Paneeli } from "./Paneeli";
 import { Sarake } from "./Sarake";
 
@@ -16,6 +16,7 @@ export function App() {
   const [haku, setHaku] = useState("");
   const [valittu, setValittu] = useState<number | null>(null);
   const [vedettava, setVedettava] = useState<HakemusRivi | null>(null);
+  const [siirretty, setSiirretty] = useState<{ id: number; teksti: string } | null>(null);
   const [lisaaAuki, setLisaaAuki] = useState(false);
 
   const lataa = useCallback(async () => {
@@ -57,6 +58,17 @@ export function App() {
     void lataa();
   }
 
+  async function peru(id: number) {
+    setSiirretty(null);
+    try {
+      await api.peru(id);
+      setVirhe(null);
+    } catch (err) {
+      setVirhe(err instanceof Error ? err.message : String(err));
+    }
+    void lataa();
+  }
+
   function alkoi(e: DragStartEvent) {
     setVedettava(hakemukset.find((h) => h.id === e.active.id) ?? null);
   }
@@ -74,6 +86,7 @@ export function App() {
     setHakemukset((rivit) => rivit.map((x) => (x.id === h.id ? { ...x, tila: kohde } : x))); // optimistinen
     try {
       await api.siirra(h.id, kohde);
+      setSiirretty({ id: h.id, teksti: `${h.yritys}: ${TILA_NIMI[h.tila]} → ${TILA_NIMI[kohde]}` });
       setVirhe(null);
     } catch (err) {
       setHakemukset(edellinen);
@@ -111,6 +124,18 @@ export function App() {
         </div>
       )}
 
+      {siirretty && (
+        <div role="status" className="flex items-center gap-3 bg-slate-800 px-4 py-2 text-sm text-white">
+          <span>Siirretty: {siirretty.teksti}</span>
+          <button onClick={() => void peru(siirretty.id)} className="font-semibold underline">
+            Peru
+          </button>
+          <button onClick={() => setSiirretty(null)} aria-label="Sulje" className="ml-auto px-2">
+            ×
+          </button>
+        </div>
+      )}
+
       {muistutukset && <MuistutusPalkki muistutukset={muistutukset} onValitse={setValittu} />}
 
       <DndContext sensors={sensors} onDragStart={alkoi} onDragEnd={loppui} onDragCancel={() => setVedettava(null)}>
@@ -139,9 +164,9 @@ export function App() {
           }}
         />}
       {lisaaAuki && (
-        <LisaaPaikka
+        <PaikkaLomake
           onSulje={() => setLisaaAuki(false)}
-          onLisatty={() => {
+          onTallennettu={() => {
             setLisaaAuki(false);
             void lataa();
           }}

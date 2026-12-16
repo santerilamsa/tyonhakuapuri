@@ -1,5 +1,6 @@
 import { useCallback, useEffect, useState, type FormEvent } from "react";
 import { TILA_NIMI, api, type HakemusTiedot } from "./api";
+import { PaikkaLomake } from "./PaikkaLomake";
 import { aikaFi } from "./pvm";
 
 interface Props {
@@ -9,8 +10,18 @@ interface Props {
   onPoista: () => void;
 }
 
+/** Siirrot miinus perumiset (sama logiikka kuin core peruSiirto). */
+function peruttavia(tapahtumat: HakemusTiedot["tapahtumat"]): number {
+  return tapahtumat.reduce((n, t) => {
+    if (t.tyyppi !== "tilamuutos") return n;
+    if (t.sisalto.startsWith("Siirto peruttu")) return n - 1;
+    return /^\w+ → /.test(t.sisalto) ? n + 1 : n;
+  }, 0);
+}
+
 export function Paneeli({ id, onSulje, onMuuttui, onPoista }: Props) {
   const [h, setH] = useState<HakemusTiedot | null>(null);
+  const [muokkaus, setMuokkaus] = useState(false);
   const [virhe, setVirhe] = useState<string | null>(null);
   const [muistiinpano, setMuistiinpano] = useState("");
   const [toimenpide, setToimenpide] = useState("");
@@ -85,6 +96,28 @@ export function Paneeli({ id, onSulje, onMuuttui, onPoista }: Props) {
             </a>
           )}
           {h.paikka.kuvaus && <p className="mt-3 whitespace-pre-wrap text-sm text-slate-600">{h.paikka.kuvaus}</p>}
+
+          <div className="mt-3 flex gap-2">
+            <button type="button" onClick={() => setMuokkaus(true)} className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50">
+              Muokkaa tietoja
+            </button>
+            {peruttavia(h.tapahtumat) > 0 && (
+              <button type="button" onClick={() => void suorita(() => api.peru(id))} className="rounded border border-slate-300 px-3 py-1 text-sm hover:bg-slate-50">
+                Peru viimeisin siirto
+              </button>
+            )}
+          </div>
+          {muokkaus && (
+            <PaikkaLomake
+              paikka={h.paikka}
+              onSulje={() => setMuokkaus(false)}
+              onTallennettu={() => {
+                setMuokkaus(false);
+                void lataa();
+                onMuuttui();
+              }}
+            />
+          )}
 
           <form onSubmit={tallennaToimenpide} className="mt-4 space-y-2 border-t pt-3">
             <h3 className="text-sm font-semibold">Seuraava toimenpide</h3>

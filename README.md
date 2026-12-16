@@ -21,6 +21,8 @@ Vaihe 0: projektin pohja työn alla.
 
 ## Kehitys
 
+Windowsissa nopein tapa: kaksoisklikkaa `kaynnista.cmd` (ensimmäisellä kerralla aja ensin `npm install`).
+
 ```
 npm install
 npm run build -w @tyonhakuapuri/core

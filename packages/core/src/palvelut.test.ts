@@ -9,6 +9,8 @@ import {
   luoHakemus,
   luoPaikka,
   openDb,
+  paivitaPaikka,
+  peruSiirto,
   poistaHakemus,
   siirraTila,
   voiSiirtya,
@@ -80,6 +82,24 @@ describe("hakemukset", () => {
     expect(db.prepare("SELECT COUNT(*) AS n FROM tapahtuma").get()).toEqual({ n: 0 });
     expect(() => poistaHakemus(db, h.id)).toThrow(SovellusVirhe);
     expect(() => luoPaikka(db, { yritys: "Acme", otsikko: "Harjoittelija", url })).not.toThrow();
+  });
+
+  it("peruu siirrot yksi kerrallaan ja nollaa turhan hakupäivän", () => {
+    const h = luoHakemus(db, luoPaikka(db, { yritys: "Acme", otsikko: "x" }).id);
+    siirraTila(db, h.id, "valmistelussa");
+    siirraTila(db, h.id, "haettu", "huom");
+    expect(peruSiirto(db, h.id)).toMatchObject({ tila: "valmistelussa", haettu_pvm: null });
+    expect(peruSiirto(db, h.id).tila).toBe("kiinnostaa");
+    expect(() => peruSiirto(db, h.id)).toThrow(SovellusVirhe);
+  });
+
+  it("muokkaa paikkaa: puuttuva säilyy, null tyhjentää, päällekkäinen url hylätään", () => {
+    luoPaikka(db, { yritys: "B", otsikko: "y", url: "https://b.fi" });
+    const p = luoPaikka(db, { yritys: "Acme", otsikko: "x", deadline: "2027-01-01", sijainti: "Oulu" });
+    const uusi = paivitaPaikka(db, p.id, { yritys: "Acme Oy", deadline: null });
+    expect(uusi).toMatchObject({ yritys: "Acme Oy", sijainti: "Oulu", deadline: null });
+    expect(() => paivitaPaikka(db, p.id, { url: "https://b.fi" })).toThrow(SovellusVirhe);
+    expect(() => paivitaPaikka(db, p.id, { otsikko: " " })).toThrow(SovellusVirhe);
   });
 
   it("siirtää tilaa, asettaa haettu_pvm ja kirjaa historian", () => {

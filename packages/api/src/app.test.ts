@@ -70,6 +70,15 @@ describe("REST API", () => {
     expect((await pyyda("DELETE", `/api/hakemukset/${hakemus.id}`)).status).toBe(404);
   });
 
+  it("PATCH muokkaa paikkaa ja POST peru palauttaa edellisen tilan", async () => {
+    const { hakemus, paikka } = await luoPaikkaJaHakemus();
+    const muokattu = await pyyda("PATCH", `/api/paikat/${paikka.id}`, { otsikko: "Uusi", deadline: null });
+    expect(muokattu.data).toMatchObject({ otsikko: "Uusi", deadline: null });
+    await pyyda("PATCH", `/api/hakemukset/${hakemus.id}`, { tila: "haettu" });
+    expect((await pyyda("POST", `/api/hakemukset/${hakemus.id}/peru`)).data.tila).toBe("kiinnostaa");
+    expect((await pyyda("POST", `/api/hakemukset/${hakemus.id}/peru`)).status).toBe(409);
+  });
+
   it("kielletty siirtymä palauttaa 409", async () => {
     const { hakemus } = await luoPaikkaJaHakemus("haettu");
     const res = await pyyda("PATCH", `/api/hakemukset/${hakemus.id}`, { tila: "kiinnostaa" });

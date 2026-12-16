@@ -11,6 +11,8 @@ import {
   luoHakemus,
   luoPaikka,
   muistutukset,
+  paivitaPaikka,
+  peruSiirto,
   poistaHakemus,
   siirraTila,
   type Db,
@@ -31,6 +33,15 @@ const uusiPaikka = z.object({
   sijainti: z.string().optional(),
   kuvaus: z.string().optional(),
   deadline: pvm.optional(),
+});
+
+const paikkaPaivitys = z.object({
+  yritys: z.string().optional(),
+  otsikko: z.string().optional(),
+  url: z.string().url().nullable().optional(),
+  sijainti: z.string().nullable().optional(),
+  kuvaus: z.string().nullable().optional(),
+  deadline: pvm.nullable().optional(),
 });
 
 const uusiHakemus = z.object({ paikka_id: z.number().int(), tila: tila.optional() });
@@ -104,6 +115,11 @@ export function luoApp(db: Db): Hono {
 
   app.get("/api/paikat/:id", (c) => c.json(haePaikka(db, jasenna(id, c.req.param("id")))));
 
+  app.patch("/api/paikat/:id", async (c) => {
+    const paikkaId = jasenna(id, c.req.param("id"));
+    return c.json(paivitaPaikka(db, paikkaId, await runko(c, paikkaPaivitys)));
+  });
+
   // --- Hakemukset ---
   app.get("/api/hakemukset", (c) => {
     const t = c.req.query("tila");
@@ -141,6 +157,8 @@ export function luoApp(db: Db): Hono {
     }
     return c.json(haeHakemus(db, hakemusId));
   });
+
+  app.post("/api/hakemukset/:id/peru", (c) => c.json(peruSiirto(db, jasenna(id, c.req.param("id")))));
 
   app.delete("/api/hakemukset/:id", (c) => {
     poistaHakemus(db, jasenna(id, c.req.param("id")));

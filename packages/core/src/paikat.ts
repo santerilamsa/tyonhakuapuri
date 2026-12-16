@@ -47,6 +47,45 @@ export function luoPaikka(db: Db, syote: UusiPaikka): Paikka {
   return haePaikka(db, Number(tulos.lastInsertRowid));
 }
 
+export interface PaikanMuutos {
+  yritys?: string;
+  otsikko?: string;
+  url?: string | null;
+  sijainti?: string | null;
+  kuvaus?: string | null;
+  deadline?: string | null; // YYYY-MM-DD
+}
+
+/** Muokkaa paikan tietoja. Puuttuva kenttä säilyy ennallaan, null tyhjentää sen. */
+export function paivitaPaikka(db: Db, id: number, muutos: PaikanMuutos): Paikka {
+  const nykyinen = haePaikka(db, id);
+  const valitse = <T>(uusi: T | undefined, vanha: T): T => (uusi === undefined ? vanha : uusi);
+  const paikka = {
+    id,
+    yritys: valitse(muutos.yritys, nykyinen.yritys).trim(),
+    otsikko: valitse(muutos.otsikko, nykyinen.otsikko).trim(),
+    url: valitse(muutos.url, nykyinen.url),
+    sijainti: valitse(muutos.sijainti, nykyinen.sijainti),
+    kuvaus: valitse(muutos.kuvaus, nykyinen.kuvaus),
+    deadline: valitse(muutos.deadline, nykyinen.deadline),
+  };
+  if (!paikka.yritys || !paikka.otsikko) {
+    throw new SovellusVirhe("Yritys ja otsikko vaaditaan.", "virheellinen_syote");
+  }
+  if (paikka.deadline && !PVM.test(paikka.deadline)) {
+    throw new SovellusVirhe("Deadline pitää olla muodossa YYYY-MM-DD.", "virheellinen_syote");
+  }
+  if (paikka.url && db.prepare("SELECT 1 FROM paikka WHERE url = ? AND id <> ?").get(paikka.url, id)) {
+    throw new SovellusVirhe("Sama linkki on jo toisella paikalla.", "virheellinen_syote");
+  }
+  db.prepare(
+    `UPDATE paikka SET yritys = @yritys, otsikko = @otsikko, url = @url,
+       sijainti = @sijainti, kuvaus = @kuvaus, deadline = @deadline
+     WHERE id = @id`,
+  ).run(paikka);
+  return haePaikka(db, id);
+}
+
 export function haePaikka(db: Db, id: number): Paikka {
   const rivi = db.prepare("SELECT * FROM paikka WHERE id = ?").get(id) as Paikka | undefined;
   if (!rivi) throw new SovellusVirhe(`Paikkaa ${id} ei löydy.`, "ei_loydy");

@@ -88,6 +88,15 @@ export interface UusiPaikka {
   deadline?: string;
 }
 
+export interface PaikanMuutos {
+  yritys?: string;
+  otsikko?: string;
+  url?: string | null;
+  sijainti?: string | null;
+  kuvaus?: string | null;
+  deadline?: string | null;
+}
+
 async function pyyda<T>(polku: string, init?: RequestInit): Promise<T> {
   const vastaus = await fetch(polku, {
     ...init,
@@ -110,6 +119,8 @@ export const api = {
   lisaaMuistiinpano: (id: number, teksti: string) =>
     pyyda<unknown>(`/api/hakemukset/${id}/muistiinpanot`, json("POST", { teksti })),
   poista: (id: number) => pyyda<void>(`/api/hakemukset/${id}`, { method: "DELETE" }),
+  peru: (id: number) => pyyda<unknown>(`/api/hakemukset/${id}/peru`, { method: "POST" }),
+  paivitaPaikka: (id: number, muutos: PaikanMuutos) => pyyda<Paikka>(`/api/paikat/${id}`, json("PATCH", muutos)),
   muistutukset: () => pyyda<Muistutukset>("/api/muistutukset"),
   /** Luo paikan ja sille hakemuksen tilaan kiinnostaa. */
   async lisaaPaikka(syote: UusiPaikka): Promise<void> {
