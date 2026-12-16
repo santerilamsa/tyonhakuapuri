@@ -1,7 +1,6 @@
 import type { Db } from "./db.js";
 import { SovellusVirhe } from "./errors.js";
 import { haePaikka } from "./paikat.js";
-import { voiSiirtya } from "./transitions.js";
 import { TILAT, type Hakemus, type Tapahtuma, type Tapahtumatyyppi, type Tila } from "./types.js";
 
 const tanaan = () => new Date().toISOString().slice(0, 10);
@@ -51,7 +50,7 @@ export function luoHakemus(db: Db, paikkaId: number, tila: Tila = "kiinnostaa"):
   })();
 }
 
-/** Siirtää hakemuksen uuteen tilaan sääntöjen mukaan ja kirjaa tapahtuman. */
+/** Siirtää hakemuksen mihin tahansa tilaan (myös taaksepäin) ja kirjaa tapahtuman. */
 export function siirraTila(db: Db, id: number, uusi: Tila, muistiinpano?: string): Hakemus {
   if (!TILAT.includes(uusi)) {
     throw new SovellusVirhe(`Tuntematon tila: ${uusi}`, "virheellinen_syote");
@@ -59,12 +58,6 @@ export function siirraTila(db: Db, id: number, uusi: Tila, muistiinpano?: string
   return db.transaction(() => {
     const nykyinen = haeHakemus(db, id);
     if (nykyinen.tila === uusi) return nykyinen;
-    if (!voiSiirtya(nykyinen.tila, uusi)) {
-      throw new SovellusVirhe(
-        `Siirtymä ${nykyinen.tila} → ${uusi} ei ole sallittu.`,
-        "virheellinen_siirtyma",
-      );
-    }
     db.prepare(
       `UPDATE hakemus
          SET tila = @tila,
@@ -81,8 +74,8 @@ export function siirraTila(db: Db, id: number, uusi: Tila, muistiinpano?: string
 const PERUTTU = "Siirto peruttu";
 
 /**
- * Peruu viimeisimmän tilasiirron (väärä veto). Ohittaa siirtymäsäännöt, koska palataan
- * aiempaan tilaan. Toistamalla voi perua useamman siirron.
+ * Peruu viimeisimmän tilasiirron (väärä veto) ja nollaa turhan hakupäivän.
+ * Toistamalla voi perua useamman siirron.
  */
 export function peruSiirto(db: Db, id: number): Hakemus {
   return db.transaction(() => {

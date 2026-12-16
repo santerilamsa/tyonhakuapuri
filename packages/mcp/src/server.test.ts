@@ -66,12 +66,11 @@ describe("MCP-työkalut", () => {
     expect(lista.data[0].yritys).toBe("Acme");
   });
 
-  it("palauttaa kielletystä siirtymästä virheen, ei kaadu", async () => {
+  it("siirtää hakemuksen myös taaksepäin", async () => {
     const paikka = await kutsu("tallenna_paikka", { yritys: "A", otsikko: "x" });
     await kutsu("tallenna_hakemus", { paikka_id: paikka.data.id, tila: "haettu" });
-    const virhe = await kutsu("tallenna_hakemus", { paikka_id: paikka.data.id, tila: "kiinnostaa" });
-    expect(virhe.isError).toBe(true);
-    expect(virhe.teksti).toMatch(/ei ole sallittu/);
+    const tulos = await kutsu("tallenna_hakemus", { paikka_id: paikka.data.id, tila: "kiinnostaa" });
+    expect(tulos.isError).toBeFalsy();
   });
 
   it("palauttaa virheen tuntemattomalle paikalle", async () => {

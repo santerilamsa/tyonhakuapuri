@@ -13,22 +13,12 @@ import {
   peruSiirto,
   poistaHakemus,
   siirraTila,
-  voiSiirtya,
   type Db,
 } from "./index.js";
 
 let db: Db;
 beforeEach(() => {
   db = openDb(":memory:");
-});
-
-describe("tilasiirtymät", () => {
-  it("sallii etenemisen ja estää hypyt taaksepäin", () => {
-    expect(voiSiirtya("haettu", "haastattelu")).toBe(true);
-    expect(voiSiirtya("haettu", "kiinnostaa")).toBe(false);
-    expect(voiSiirtya("hylatty", "haettu")).toBe(false);
-    expect(voiSiirtya("hylatty", "kiinnostaa")).toBe(true);
-  });
 });
 
 describe("paikat", () => {
@@ -113,11 +103,13 @@ describe("hakemukset", () => {
     expect(historia.at(-1)?.sisalto).toContain("Lähetetty sähköpostilla");
   });
 
-  it("estää kielletyn siirtymän eikä kirjaa mitään", () => {
+  it("sallii siirron myös taaksepäin", () => {
     const p = luoPaikka(db, { yritys: "Acme", otsikko: "Harjoittelija" });
     const h = luoHakemus(db, p.id);
-    expect(() => siirraTila(db, h.id, "tarjous")).toThrowError(/ei ole sallittu/);
-    expect(haeTapahtumat(db, h.id)).toHaveLength(1);
+    siirraTila(db, h.id, "tarjous");
+    expect(siirraTila(db, h.id, "haastattelu").tila).toBe("haastattelu");
+    expect(siirraTila(db, h.id, "kiinnostaa").tila).toBe("kiinnostaa");
+    expect(haeTapahtumat(db, h.id)).toHaveLength(4);
   });
 
   it("heittää ei_loydy tuntemattomalle hakemukselle", () => {

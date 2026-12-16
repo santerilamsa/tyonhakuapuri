@@ -79,11 +79,11 @@ describe("REST API", () => {
     expect((await pyyda("POST", `/api/hakemukset/${hakemus.id}/peru`)).status).toBe(409);
   });
 
-  it("kielletty siirtymä palauttaa 409", async () => {
+  it("siirto taaksepäin onnistuu", async () => {
     const { hakemus } = await luoPaikkaJaHakemus("haettu");
     const res = await pyyda("PATCH", `/api/hakemukset/${hakemus.id}`, { tila: "kiinnostaa" });
-    expect(res.status).toBe(409);
-    expect(res.data.koodi).toBe("virheellinen_siirtyma");
+    expect(res.status).toBe(200);
+    expect(res.data.tila).toBe("kiinnostaa");
   });
 
   it("asettaa seuraavan toimenpiteen ja säilyttää sen kun vain tila muuttuu", async () => {

@@ -1,11 +1,12 @@
 import { DndContext, DragOverlay, PointerSensor, useSensor, useSensors, type DragEndEvent, type DragStartEvent } from "@dnd-kit/core";
 import { useCallback, useEffect, useMemo, useState } from "react";
-import { SALLITUT_SIIRTYMAT, TILAT, TILA_NIMI, api, type HakemusRivi, type Muistutukset, type Tila } from "./api";
+import { TILAT, TILA_NIMI, api, type HakemusRivi, type Muistutukset, type Tila } from "./api";
 import { Kortti } from "./Kortti";
 import { MuistutusPalkki } from "./MuistutusPalkki";
 import { PaikkaLomake } from "./PaikkaLomake";
 import { Paneeli } from "./Paneeli";
 import { Sarake } from "./Sarake";
+import { lataaTiedosto, teeCsv } from "./vienti";
 
 const POLLAUS_MS = 10_000;
 
@@ -69,6 +70,17 @@ export function App() {
     void lataa();
   }
 
+  /** Vie kaikki hakemukset (suodatuksesta riippumatta). */
+  async function vie() {
+    try {
+      const tiedot = await Promise.all((await api.hakemukset()).map((h) => api.hakemus(h.id)));
+      lataaTiedosto(`tyonhaku-${new Date().toLocaleDateString("sv-SE")}.csv`, teeCsv(tiedot, TILA_NIMI));
+      setVirhe(null);
+    } catch (err) {
+      setVirhe(err instanceof Error ? err.message : String(err));
+    }
+  }
+
   function alkoi(e: DragStartEvent) {
     setVedettava(hakemukset.find((h) => h.id === e.active.id) ?? null);
   }
@@ -78,10 +90,6 @@ export function App() {
     const kohde = e.over?.id as Tila | undefined;
     const h = hakemukset.find((x) => x.id === e.active.id);
     if (!kohde || !h || kohde === h.tila) return;
-    if (!SALLITUT_SIIRTYMAT[h.tila].includes(kohde)) {
-      setVirhe(`Siirtymä ${h.tila} → ${kohde} ei ole sallittu.`);
-      return;
-    }
     const edellinen = hakemukset;
     setHakemukset((rivit) => rivit.map((x) => (x.id === h.id ? { ...x, tila: kohde } : x))); // optimistinen
     try {
@@ -108,6 +116,9 @@ export function App() {
         <div className="ml-auto flex gap-2">
           <button onClick={() => void lataa()} className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
             Päivitä
+          </button>
+          <button onClick={() => void vie()} className="rounded border border-slate-300 px-3 py-1.5 text-sm hover:bg-slate-50">
+            Vie Exceliin
           </button>
           <button onClick={() => setLisaaAuki(true)} className="rounded bg-blue-600 px-3 py-1.5 text-sm text-white hover:bg-blue-700">
             + Lisää paikka
@@ -145,7 +156,6 @@ export function App() {
               key={tila}
               tila={tila}
               hakemukset={suodatetut.filter((h) => h.tila === tila)}
-              sallittu={!vedettava || vedettava.tila === tila || SALLITUT_SIIRTYMAT[vedettava.tila].includes(tila)}
               onValitse={setValittu}
               onPoista={poista}
             />

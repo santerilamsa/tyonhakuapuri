@@ -60,8 +60,8 @@ export function luoPalvelin(db: Db): McpServer {
     {
       description:
         "Luo hakemuksen tallennetulle paikalle tai siirtää olemassa olevan hakemuksen uuteen tilaan " +
-        `(${TILAT.join(", ")}). Tilasiirtymiä säännellään: esim. 'haettu' ei voi palata tilaan ` +
-        "'kiinnostaa'. Voit liittää mukaan muistiinpanon, joka kirjataan hakemuksen historiaan.",
+        `(${TILAT.join(", ")}). Siirto on sallittu mihin tahansa tilaan, myös taaksepäin. ` +
+        "Voit liittää mukaan muistiinpanon, joka kirjataan hakemuksen historiaan.",
       inputSchema: {
         paikka_id: z.number().int().describe("Paikan id (tallenna_paikka palauttaa sen)"),
         tila: tilaSchema.optional().describe("Haluttu tila. Oletus 'kiinnostaa' uudelle hakemukselle."),

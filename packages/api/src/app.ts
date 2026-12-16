@@ -140,7 +140,7 @@ export function luoApp(db: Db): Hono {
     });
   });
 
-  // Kanbanin vedä-ja-pudota käyttää tätä: { tila }. Kielletty siirtymä → 409.
+  // Kanbanin vedä-ja-pudota käyttää tätä: { tila }.
   app.patch("/api/hakemukset/:id", async (c) => {
     const hakemusId = jasenna(id, c.req.param("id"));
     const p = await runko(c, hakemusPaivitys);

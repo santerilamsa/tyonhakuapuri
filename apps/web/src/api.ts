@@ -21,17 +21,6 @@ export const TILA_NIMI: Record<Tila, string> = {
   vedetty_pois: "Vedetty pois",
 };
 
-/** Sama kuin core/transitions.ts — käytetään pudotuskohteiden korostukseen. */
-export const SALLITUT_SIIRTYMAT: Record<Tila, readonly Tila[]> = {
-  kiinnostaa: ["valmistelussa", "haettu", "vedetty_pois"],
-  valmistelussa: ["kiinnostaa", "haettu", "vedetty_pois"],
-  haettu: ["haastattelu", "tarjous", "hylatty", "vedetty_pois"],
-  haastattelu: ["tarjous", "hylatty", "vedetty_pois"],
-  tarjous: ["hylatty", "vedetty_pois"],
-  hylatty: ["kiinnostaa"],
-  vedetty_pois: ["kiinnostaa"],
-};
-
 export interface HakemusRivi {
   id: number;
   paikka_id: number;
