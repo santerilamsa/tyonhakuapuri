@@ -1,5 +1,7 @@
 # Työnhakuapuri
 
+[![CI](https://github.com/santerilamsa/tyonhakuapuri/actions/workflows/ci.yml/badge.svg)](https://github.com/santerilamsa/tyonhakuapuri/actions/workflows/ci.yml)
+
 Harjoittelupaikkojen ja hakemusten seurantaan tehty työkalu: selaimessa toimiva kanban-näkymä ja
 MCP-palvelin, jonka kautta tekoälyagentti voi kirjata paikkoja ja hakemuksia samaan tietokantaan.
 
