@@ -1,3 +1,6 @@
+import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { tmpdir } from "node:os";
+import { join } from "node:path";
 import { openDb } from "@tyonhakuapuri/core";
 import type { Hono } from "hono";
 import { beforeEach, describe, expect, it } from "vitest";
@@ -77,6 +80,24 @@ describe("REST API", () => {
     await pyyda("PATCH", `/api/hakemukset/${hakemus.id}`, { tila: "haettu" });
     expect((await pyyda("POST", `/api/hakemukset/${hakemus.id}/peru`)).data.tila).toBe("kiinnostaa");
     expect((await pyyda("POST", `/api/hakemukset/${hakemus.id}/peru`)).status).toBe(409);
+  });
+
+  it("tarjoilee käännetyn käyttöliittymän ja pitää API:n ennallaan", async () => {
+    const kansio = mkdtempSync(join(tmpdir(), "web-"));
+    writeFileSync(join(kansio, "index.html"), "<h1>kanban</h1>");
+    try {
+      const sovellus = luoApp(openDb(":memory:"), { kayttoliittyma: kansio });
+      const etusivu = await sovellus.request("/");
+      expect(etusivu.status).toBe(200);
+      expect(await etusivu.text()).toContain("kanban");
+      expect((await sovellus.request("/api/health")).status).toBe(200);
+      const tuntematon = await sovellus.request("/api/ei-ole");
+      expect(tuntematon.status).toBe(404);
+      expect((await tuntematon.json()).koodi).toBe("ei_loydy");
+      expect((await sovellus.request("/..%2f..%2fpackage.json")).status).toBe(404);
+    } finally {
+      rmSync(kansio, { recursive: true, force: true });
+    }
   });
 
   it("estää vieraan sivun pyynnöt ja vieraan Host-osoitteen", async () => {
