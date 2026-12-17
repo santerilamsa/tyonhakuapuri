@@ -38,19 +38,18 @@ npm install
 
 **Windows:** kaksoisklikkaa `kaynnista.cmd`.
 
-**Muut:** käynnistä API ja käyttöliittymä eri terminaaleissa.
+**Muut:**
 
 ```
-npm run build -w @tyonhakuapuri/core -w @tyonhakuapuri/api
-npm start -w @tyonhakuapuri/api
+npm run build
+npm start
 ```
 
-```
-npm run dev -w @tyonhakuapuri/web
-```
+Sovellus aukeaa osoitteeseen http://localhost:3001. API ja käyttöliittymä tulevat samasta
+prosessista, ja palvelin kuuntelee vain paikallisesti.
 
-Käyttöliittymä aukeaa osoitteeseen http://localhost:5173 ja API kuuntelee vain paikallisesti
-portissa 3001.
+**Kehitystila** (käyttöliittymä päivittyy muutoksista heti): käynnistä `npm start` yhdessä terminaalissa
+ja `npm run dev` toisessa, niin käyttöliittymä aukeaa osoitteeseen http://localhost:5173.
 
 Jos API kaatuu `NODE_MODULE_VERSION`-virheeseen Node-päivityksen jälkeen, aja
 `npm rebuild better-sqlite3`.
@@ -83,7 +82,5 @@ vain omalle koneelle.
 ## Testit
 
 ```
-npm test -w @tyonhakuapuri/core
-npm test -w @tyonhakuapuri/api
-npm test -w @tyonhakuapuri/mcp
+npm test
 ```

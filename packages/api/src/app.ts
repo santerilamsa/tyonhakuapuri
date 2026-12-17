@@ -18,6 +18,7 @@ import {
   type Db,
 } from "@tyonhakuapuri/core";
 import { Hono } from "hono";
+import { serveStatic } from "@hono/node-server/serve-static";
 import { cors } from "hono/cors";
 import type { ContentfulStatusCode } from "hono/utils/http-status";
 import { z } from "zod";
@@ -91,7 +92,12 @@ function onPaikallinen(osoite: string): boolean {
   }
 }
 
-export function luoApp(db: Db): Hono {
+export interface AppAsetukset {
+  /** Kansio, jonka käännetty käyttöliittymä (apps/web/dist) tarjoillaan API:n rinnalla. */
+  kayttoliittyma?: string;
+}
+
+export function luoApp(db: Db, asetukset: AppAsetukset = {}): Hono {
   const app = new Hono();
 
   // API:ssa ei ole kirjautumista, joten suojaudutaan selaimessa auki olevilta vierailta sivuilta:
@@ -203,6 +209,9 @@ export function luoApp(db: Db): Hono {
       }),
     );
   });
+
+  // Käännetty käyttöliittymä samasta osoitteesta: tuntemattomat polut päätyvät silti notFound-käsittelijään.
+  if (asetukset.kayttoliittyma) app.use("*", serveStatic({ root: asetukset.kayttoliittyma }));
 
   return app;
 }

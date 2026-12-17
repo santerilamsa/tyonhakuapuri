@@ -10,5 +10,12 @@
   ],
   "engines": {
     "node": ">=20"
+  },
+  "scripts": {
+    "build": "npm run build -w @tyonhakuapuri/core && npm run build -w @tyonhakuapuri/api -w @tyonhakuapuri/mcp -w @tyonhakuapuri/web",
+    "start": "node packages/api/dist/index.js",
+    "dev": "npm run dev -w @tyonhakuapuri/web",
+    "test": "npm test --workspaces --if-present",
+    "typecheck": "npm run build -w @tyonhakuapuri/core && npm run typecheck --workspaces --if-present"
   }
 }
