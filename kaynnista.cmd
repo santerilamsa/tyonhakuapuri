@@ -11,4 +11,4 @@ if errorlevel 1 (
 
 start "Tyonhakuapuri" cmd /k npm start
 timeout /t 3 /nobreak >nul
-start "" http://localhost:3001
+start "" http://localhost:3737

@@ -47,7 +47,7 @@ npm run build
 npm start
 ```
 
-Sovellus aukeaa osoitteeseen http://localhost:3001. API ja käyttöliittymä tulevat samasta
+Sovellus aukeaa osoitteeseen http://localhost:3737. API ja käyttöliittymä tulevat samasta
 prosessista, ja palvelin kuuntelee vain paikallisesti.
 
 **Kehitystila** (käyttöliittymä päivittyy muutoksista heti): käynnistä `npm start` yhdessä terminaalissa

@@ -1,0 +1,2 @@
+# Windowsin komentotiedostot tarvitsevat CRLF-rivinvaihdot
+*.cmd text eol=crlf
