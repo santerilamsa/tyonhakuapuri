@@ -9,7 +9,7 @@ const polku = dbPolku();
 const webDist = fileURLToPath(new URL("../../../apps/web/dist", import.meta.url));
 const kayttoliittyma = existsSync(`${webDist}/index.html`) ? webDist : undefined;
 const app = luoApp(openDb(polku), { kayttoliittyma });
-const portti = Number(process.env.PORT ?? 3001);
+const portti = Number(process.env.PORT ?? 3737);
 
 // Henkilökohtainen työkalu ilman kirjautumista: kuunnellaan vain localhostia.
 serve({ fetch: app.fetch, port: portti, hostname: "127.0.0.1" }, () => {
